@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tech Bro or Bond Villain?</title>
+<style>
+  :root {
+    --tech: #4f8ef7;
+    --tech-dark: #0b1e3a;
+    --villain: #d4af37;
+    --villain-dark: #1a1405;
+    --bg: #0d0d12;
+    --card: #16161f;
+    --text: #f0f0f5;
+    --muted: #9a9aa8;
+    --good: #3ddc84;
+    --bad: #ff5470;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:
+      linear-gradient(115deg, rgba(79,142,247,0.14) 0%, rgba(79,142,247,0.04) 42%, rgba(212,175,55,0.05) 58%, rgba(212,175,55,0.16) 100%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+  header { text-align: center; margin-bottom: 20px; }
+  h1 {
+    font-size: clamp(1.6rem, 5vw, 2.6rem);
+    letter-spacing: -0.5px;
+  }
+  h1 .tech { color: var(--tech); }
+  h1 .villain { color: var(--villain); }
+  .tagline { color: var(--muted); margin-top: 6px; font-size: 0.95rem; }
+
+  .hud {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 18px;
+    font-size: 0.9rem;
+    color: var(--muted);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .hud b { color: var(--text); font-size: 1.05rem; }
+  .hud .streak b { color: var(--villain); }
+
+  .progress {
+    width: min(640px, 100%);
+    height: 6px;
+    background: #26262f;
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 22px;
+  }
+  .progress > div {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--tech), var(--villain));
+    transition: width 0.4s ease;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid #2a2a35;
+    border-radius: 18px;
+    padding: 36px 30px;
+    width: min(640px, 100%);
+    min-height: 190px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    position: relative;
+  }
+  .quote-mark {
+    font-size: 3rem;
+    line-height: 1;
+    color: #3a3a48;
+    font-family: Georgia, serif;
+    position: absolute;
+    top: 14px;
+    left: 22px;
+  }
+  .quote {
+    font-size: clamp(1.1rem, 3vw, 1.35rem);
+    line-height: 1.55;
+    text-align: center;
+    font-style: italic;
+    z-index: 1;
+  }
+  .card.enter { animation: cardIn 0.35s ease; }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  .card.shake { animation: shake 0.4s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+  .card.glow-good { border-color: var(--good); box-shadow: 0 0 40px rgba(61,220,132,0.25); }
+  .card.glow-bad { border-color: var(--bad); box-shadow: 0 0 40px rgba(255,84,112,0.25); }
+
+  .choices {
+    display: flex;
+    gap: 14px;
+    margin-top: 22px;
+    width: min(640px, 100%);
+  }
+  .choice {
+    flex: 1;
+    padding: 18px 10px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    border-radius: 14px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    color: var(--text);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.2s;
+  }
+  .choice:hover:not(:disabled) { transform: translateY(-3px); }
+  .choice:disabled { cursor: default; opacity: 0.45; }
+  .choice small { display: block; font-weight: 400; font-size: 0.72rem; opacity: 0.75; margin-top: 4px; }
+  .choice.tech {
+    background: linear-gradient(160deg, #1c3a6e, var(--tech-dark));
+    border-color: var(--tech);
+  }
+  .choice.tech:hover:not(:disabled) { box-shadow: 0 8px 30px rgba(79,142,247,0.35); }
+  .choice.villain {
+    background: linear-gradient(160deg, #4d3f14, var(--villain-dark));
+    border-color: var(--villain);
+  }
+  .choice.villain:hover:not(:disabled) { box-shadow: 0 8px 30px rgba(212,175,55,0.3); }
+  .choice.reveal-right { opacity: 1 !important; outline: 3px solid var(--good); }
+  .choice.reveal-wrong { opacity: 1 !important; outline: 3px solid var(--bad); }
+
+  .feedback {
+    width: min(640px, 100%);
+    margin-top: 18px;
+    padding: 18px 22px;
+    border-radius: 14px;
+    background: #1c1c26;
+    border: 1px solid #2a2a35;
+    display: none;
+  }
+  .feedback.show { display: block; animation: cardIn 0.3s ease; }
+  .feedback .verdict { font-weight: 800; font-size: 1.05rem; margin-bottom: 6px; }
+  .feedback .verdict.good { color: var(--good); }
+  .feedback .verdict.bad { color: var(--bad); }
+  .feedback .who { font-size: 0.95rem; margin-bottom: 6px; }
+  .feedback .who .tech { color: var(--tech); font-weight: 700; }
+  .feedback .who .villain { color: var(--villain); font-weight: 700; }
+  .feedback .why { color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+  .next-btn {
+    margin-top: 14px;
+    padding: 10px 26px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(90deg, var(--tech), var(--villain));
+    color: #0d0d12;
+  }
+  .next-btn:hover { filter: brightness(1.1); }
+
+  .screen { width: min(640px, 100%); text-align: center; }
+  .screen .big { font-size: 3.4rem; margin-bottom: 10px; }
+  .screen p { color: var(--muted); line-height: 1.6; margin-bottom: 18px; }
+  .screen .final-score { font-size: 1.3rem; color: var(--text); margin-bottom: 4px; }
+  .screen .rank { font-size: 1.5rem; font-weight: 800; margin: 12px 0 4px;
+    background: linear-gradient(90deg, var(--tech), var(--villain));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .screen .best { color: var(--muted); font-size: 0.85rem; margin-bottom: 20px; }
+  .start-btn {
+    padding: 16px 44px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    border-radius: 14px;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(90deg, var(--tech), var(--villain));
+    color: #0d0d12;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 34px rgba(212,175,55,0.25); }
+  .hidden { display: none !important; }
+  .kbd-hint { margin-top: 26px; color: #55555f; font-size: 0.78rem; }
+  kbd {
+    background: #26262f; border: 1px solid #3a3a48; border-bottom-width: 2px;
+    border-radius: 5px; padding: 1px 7px; font-family: inherit; font-size: 0.75rem; color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span class="tech">Tech Bro</span> or <span class="villain">Bond Villain</span>?</h1>
+  <div class="tagline">One line. Two agendas. Can you tell who said it?</div>
+</header>
+
+<div id="game" class="hidden">
+  <div class="hud">
+    <div>Round <b id="roundNum">1</b>/10</div>
+    <div>Score <b id="score">0</b></div>
+    <div class="streak">Streak <b id="streak">0</b> 🔥</div>
+  </div>
+  <div class="progress"><div id="progressBar"></div></div>
+
+  <div class="card enter" id="card">
+    <div class="quote-mark">&ldquo;</div>
+    <div class="quote" id="quoteText"></div>
+  </div>
+
+  <div class="choices">
+    <button class="choice tech" id="btnTech" data-pick="tech">
+      📈 Tech Bro <small>key: 1 / ←</small>
+    </button>
+    <button class="choice villain" id="btnVillain" data-pick="villain">
+      🐈 Bond Villain <small>key: 2 / →</small>
+    </button>
+  </div>
+
+  <div class="feedback" id="feedback">
+    <div class="verdict" id="verdict"></div>
+    <div class="who" id="whoSaid"></div>
+    <div class="why" id="whyText"></div>
+    <button class="next-btn" id="btnNext">Next →</button>
+  </div>
+</div>
+
+<div id="startScreen" class="screen">
+  <div class="big">📈 vs 🐈</div>
+  <p>He says "circle back".<br>He says "you expect me to talk?"<br><br>
+  Ten quotes. Half from a hoodie-wearing disruptor,<br>half from a cat-stroking mastermind.<br><br><b>Can you tell them apart?</b></p>
+  <button class="start-btn" id="btnStart">Start the hearing ▶</button>
+  <div class="best" id="startBest"></div>
+</div>
+
+<div id="endScreen" class="screen hidden">
+  <div class="big" id="endEmoji"></div>
+  <div class="final-score" id="finalScore"></div>
+  <div class="rank" id="rank"></div>
+  <p id="rankBlurb"></p>
+  <div class="best" id="endBest"></div>
+  <button class="start-btn" id="btnRestart">Play again ↻</button>
+</div>
+
+<div class="kbd-hint">
+  <kbd>1</kbd>/<kbd>←</kbd> Tech Bro &nbsp;·&nbsp; <kbd>2</kbd>/<kbd>→</kbd> Bond Villain &nbsp;·&nbsp; <kbd>Enter</kbd> next
+</div>
+
+<script>
+"use strict";
+
+const QUOTES = [
+  // --- TECH BRO ---
+  { side: "tech", text: "We're not just building an app. We're disrupting the entire concept of sitting down.",
+    why: "No villain monologues about furniture. Only a founder who read one behavioral-design blog post." },
+  { side: "tech", text: "Let's circle back after my cold plunge and pivot the pivot.",
+    why: "Cold plunges and pivot-stacking: the villain has a volcano lair, but the bro has a Wim Hof subscription." },
+  { side: "tech", text: "I don't see failure as failure. I see it as a pre-success pivot opportunity.",
+    why: "A villain's failures end in shark tanks. A bro's failures end in a LinkedIn thought-leadership post." },
+  { side: "tech", text: "Revenue? We'll figure out monetization once we hit a billion users.",
+    why: "Historically, monologuing about your business model being 'vibes' is a founder thing, not a SPECTRE thing." },
+  { side: "tech", text: "I wake up at 4 AM to meditate on disrupting the meditation industry.",
+    why: "The villain wakes at 4 AM too — but to check on his doomsday device, not his headache app." },
+  { side: "tech", text: "We're like Uber, but for something we haven't decided yet.",
+    why: "Steaming pile of venture capital, that's what it is. No lair, no laser, just a pitch deck." },
+  { side: "tech", text: "Sorry I'm late. I was optimizing my morning routine to optimize my morning routine.",
+    why: "Recursive productivity is peak tech bro. Villains are late because their henchmen can't shoot straight." },
+  { side: "tech", text: "It's not a bug. It's a feature we'll ship in v2.",
+    why: "A villain's dying monologue at least completes. A bro's roadmap slides everything to v2." },
+  { side: "tech", text: "We ran out of money, but we prefer to call it 'pre-revenue'.",
+    why: "Bankruptcy rebranded as a mindset. The villain would just call it 'phase one of the plan'." },
+  { side: "tech", text: "My five-year plan is to sell the company in eighteen months.",
+    why: "The villain's five-year plan involves a volcano. The bro's involves a yacht with worse intentions." },
+  { side: "tech", text: "We moved fast and broke several things, but the engagement numbers are incredible.",
+    why: "Breaking things is only excusable if the graph goes up. That's Silicon Valley, not SPECTRE." },
+  { side: "tech", text: "I'm not a boss. I'm a thought leader with equity.",
+    why: "Title inflation plus stock options: the bro's favorite way to avoid saying 'manager'." },
+  { side: "tech", text: "Our office has a slide instead of stairs because synergy needs momentum.",
+    why: "An evil lair has trapdoors. A startup office has a slide and a kombucha tap." },
+  { side: "tech", text: "We asked users what they wanted, then built the opposite. Disruption is about vision.",
+    why: "Ignoring customers is a business strategy when your surname is on the hoodie." },
+  { side: "tech", text: "I shall hold the world ransom for... a higher valuation.",
+    why: "Villain energy, bro bank account. The ransom demand gives it away: he wants a funding round." },
+  { side: "tech", text: "Move fast and break things? Darling, I move fast and break continents.",
+    why: "Said with a Patagonia vest and a Series B term sheet. The globe-trotting is for conferences." },
+
+  // --- BOND VILLAIN ---
+  { side: "villain", text: "Ah, Mr. Bond. I was wondering when you'd find my volcano lair. Do sit down for my monologue.",
+    why: "Volcano lair plus forced seating: the classic villain welcome package." },
+  { side: "villain", text: "Behold my doomsday device! It has a laser, a shark tank, and far too many blinking lights.",
+    why: "Blinking lights are the villain's love language. A bro calls that 'a dashboard'." },
+  { side: "villain", text: "No, Mr. Bond, I expect you to die... after act three, when the audience understands my motivation.",
+    why: "Delaying the kill for narrative clarity is a screenwriting villain habit." },
+  { side: "villain", text: "I didn't spend billions on this space station just for the parking.",
+    why: "Space station. Parking complaint. Only one profession monologues like that." },
+  { side: "villain", text: "You see, Bond, we are not so different. We both enjoy torture... but I have better catering.",
+    why: "The 'we're not so different' speech, corrupted by craft services. Classic third-act villain." },
+  { side: "villain", text: "My henchmen have one weakness: they can never shoot straight. It's in the script.",
+    why: "Lamenting your own mooks' aim is a villain who has read the script. Bros 'circle back' instead." },
+  { side: "villain", text: "I shall drop you into the shark tank! The sharks have lasers. Budget allowed it.",
+    why: "Laser sharks are villain canon. The bro's tank holds cold plunge water and his feelings." },
+  { side: "villain", text: "Do you expect me to talk? No, Mr. Bond... I expect you to monologue!",
+    why: "Famous inversion of the famous line. No founder has ever said this over a demo day." },
+  { side: "villain", text: "Welcome to my lair. Mind the trapdoor. And the other trapdoor. And that one.",
+    why: "Excessive trapdoors: lair architecture. Startup offices get excessive slides instead." },
+  { side: "villain", text: "With this device I shall hold the world ransom for... one million dollars. I'm not greedy, just dramatic.",
+    why: "World domination with a modest price tag and an apology. Villains monologue; bros raise rounds." },
+  { side: "villain", text: "You kept me waiting, Mr. Bond. I had my assistant stall you with forty-seven minutes of exposition.",
+    why: "Weaponized exposition is villain behavior. Bros weaponize calendar invites." },
+  { side: "villain", text: "I never lose. If I lose, it's because my henchman betrays me for cash. Again.",
+    why: "Chronic henchman betrayal is a villain HR problem, not a startup retro topic." },
+  { side: "villain", text: "Behold! My evil plan, forty years in the making, foiled by a man in swimwear.",
+    why: "Defeated by swimwear is the villain's eternal shame. Bros get defeated by churn metrics." },
+  { side: "villain", text: "Why do I live in a volcano? The real estate agent said 'great views, motivated seller'.",
+    why: "Volcano real estate rationale. Only a villain treats geology as a lifestyle choice." },
+  { side: "villain", text: "Mr. Bond, before you kill me, please sign this nondisclosure agreement about the lair.",
+    why: "An NDA mid-monologue is villain paperwork. The bro's NDA comes before the free coffee." },
+  { side: "villain", text: "You think your little watch can stop my doomsday device? It can't even pause my monologue.",
+    why: "Gadget vs. gadget smack talk, with feelings about runtime. Pure third-act villain." },
+];
+
+const ROUNDS = 10;
+const $ = (id) => document.getElementById(id);
+
+let deck = [];
+let round = 0;
+let score = 0;
+let streak = 0;
+let bestStreak = 0;
+let answered = false;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildDeck() {
+  const tech = shuffle(QUOTES.filter(q => q.side === "tech")).slice(0, ROUNDS / 2);
+  const villain = shuffle(QUOTES.filter(q => q.side === "villain")).slice(0, ROUNDS / 2);
+  return shuffle([...tech, ...villain]);
+}
+
+function loadBest() {
+  try {
+    return JSON.parse(localStorage.getItem("tbobv-best")) || { score: 0, streak: 0 };
+  } catch { return { score: 0, streak: 0 }; }
+}
+function saveBest() {
+  const best = loadBest();
+  const updated = {
+    score: Math.max(best.score, score),
+    streak: Math.max(best.streak, bestStreak),
+  };
+  try { localStorage.setItem("tbobv-best", JSON.stringify(updated)); } catch {}
+  return updated;
+}
+
+function showScreen(name) {
+  $("startScreen").classList.toggle("hidden", name !== "start");
+  $("game").classList.toggle("hidden", name !== "game");
+  $("endScreen").classList.toggle("hidden", name !== "end");
+}
+
+function startGame() {
+  deck = buildDeck();
+  round = 0;
+  score = 0;
+  streak = 0;
+  bestStreak = 0;
+  showScreen("game");
+  renderRound();
+}
+
+function renderRound() {
+  answered = false;
+  const q = deck[round];
+  $("roundNum").textContent = round + 1;
+  $("score").textContent = score;
+  $("streak").textContent = streak;
+  $("progressBar").style.width = (round / ROUNDS * 100) + "%";
+  $("quoteText").textContent = q.text;
+  $("feedback").classList.remove("show");
+  $("card").className = "card enter";
+  for (const btn of [$("btnTech"), $("btnVillain")]) {
+    btn.disabled = false;
+    btn.classList.remove("reveal-right", "reveal-wrong");
+  }
+}
+
+function answer(pick) {
+  if (answered) return;
+  answered = true;
+  const q = deck[round];
+  const correct = pick === q.side;
+  const card = $("card");
+
+  for (const btn of [$("btnTech"), $("btnVillain")]) btn.disabled = true;
+
+  if (correct) {
+    score++;
+    streak++;
+    bestStreak = Math.max(bestStreak, streak);
+    card.classList.add("glow-good");
+    $("verdict").textContent = streak >= 3 ? `Correct! ${streak} in a row 🔥` : "Correct!";
+    $("verdict").className = "verdict good";
+  } else {
+    streak = 0;
+    card.classList.add("glow-bad", "shake");
+    $("verdict").textContent = "Wrong!";
+    $("verdict").className = "verdict bad";
+  }
+
+  $("score").textContent = score;
+  $("streak").textContent = streak;
+  const label = q.side === "tech"
+    ? '<span class="tech">📈 Tech Bro</span>'
+    : '<span class="villain">🐈 Bond Villain</span>';
+  $("whoSaid").innerHTML = "That line was said by the " + label + ".";
+  $("whyText").textContent = q.why;
+
+  const pickedBtn = pick === "tech" ? $("btnTech") : $("btnVillain");
+  const otherBtn = pick === "tech" ? $("btnVillain") : $("btnTech");
+  pickedBtn.classList.add(correct ? "reveal-right" : "reveal-wrong");
+  if (!correct) otherBtn.classList.add("reveal-right");
+
+  $("progressBar").style.width = ((round + 1) / ROUNDS * 100) + "%";
+  $("feedback").classList.add("show");
+  $("btnNext").textContent = round === ROUNDS - 1 ? "See results →" : "Next →";
+}
+
+function nextRound() {
+  if (!answered) return;
+  round++;
+  if (round >= ROUNDS) return endGame();
+  renderRound();
+}
+
+function endGame() {
+  const best = saveBest();
+  let emoji, rank, blurb;
+  if (score === 10) {
+    emoji = "🏆"; rank = "SPECTRE-Level Intuition";
+    blurb = "Flawless. Somewhere, a volcano lair just felt a disturbance. M would like a word — an offer, actually.";
+  } else if (score >= 8) {
+    emoji = "🕶️"; rank = "M's Trusted Analyst";
+    blurb = "Sharp instincts. You could spot a hoodie in a henchman lineup. Q is taking notes.";
+  } else if (score >= 6) {
+    emoji = "🔍"; rank = "Junior Henchman";
+    blurb = "Solid, but you'd still monologue too long and forget the hero's escape route.";
+  } else if (score >= 4) {
+    emoji = "☕"; rank = "Confused Intern";
+    blurb = "You assumed the shark tank was a 'wellness initiative'. HR has questions.";
+  } else {
+    emoji = "🤖"; rank = "Definitely a Bot";
+    blurb = "Beep boop. Your answers were disrupted by synergy. Please report to the cold plunge for recalibration.";
+  }
+  $("endEmoji").textContent = emoji;
+  $("finalScore").textContent = `You scored ${score} / ${ROUNDS}`;
+  $("rank").textContent = rank;
+  $("rankBlurb").textContent = blurb;
+  $("endBest").textContent = `Best score: ${best.score}/${ROUNDS} · Best streak: ${best.streak} 🔥`;
+  showScreen("end");
+}
+
+$("btnTech").addEventListener("click", () => answer("tech"));
+$("btnVillain").addEventListener("click", () => answer("villain"));
+$("btnNext").addEventListener("click", nextRound);
+$("btnStart").addEventListener("click", startGame);
+$("btnRestart").addEventListener("click", startGame);
+
+document.addEventListener("keydown", (e) => {
+  if (!$("game").classList.contains("hidden")) {
+    if (e.key === "1" || e.key === "ArrowLeft") answer("tech");
+    else if (e.key === "2" || e.key === "ArrowRight") answer("villain");
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nextRound(); }
+  } else if (e.key === "Enter") {
+    startGame();
+  }
+});
+
+const startBest = loadBest();
+if (startBest.score > 0) {
+  $("startBest").textContent = `Best so far: ${startBest.score}/${ROUNDS} · Best streak: ${startBest.streak} 🔥`;
+}
+</script>
+</body>
+</html>
